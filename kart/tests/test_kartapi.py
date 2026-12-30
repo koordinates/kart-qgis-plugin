@@ -80,6 +80,26 @@ class TestKartapi(unittest.TestCase):
         version = installedVersion()
         assert re.match(r"\d+\.\d+\.\d+", version)
 
+    def testKartVersionIgnoresDevAndPreReleaseSuffixes(self):
+        """
+        Kart's --version banner is 'Kart v<version>, Copyright ...' and <version>
+        can carry a suffix (e.g. '+ci.123.gitabc' from CI builds, '.dev0' from
+        the repo, or a '-rc1' pre-release). Only the leading X.Y.Z is the version.
+        """
+        for banner, expected in (
+            ("Kart v0.17.1, Copyright (c) Kart Contributors", "0.17.1"),
+            ("Kart v0.17.2.dev0, Copyright (c) Kart Contributors", "0.17.2"),
+            ("Kart v0.17.1+ci.123.git44af79f, Copyright (c) Kart Contributors", "0.17.1"),
+            ("Kart v0.17.1-rc1, Copyright (c) Kart Contributors", "0.17.1"),
+        ):
+            with tempfile.TemporaryDirectory() as folder:
+                fakeKart = os.path.join(folder, "kart")
+                with open(fakeKart, "w") as f:
+                    f.write(f"#!/usr/bin/env python3\nprint({banner!r})\n")
+                os.chmod(fakeKart, 0o755)
+                setSetting(KARTPATH, folder)
+                assert installedVersion(useCache=False) == expected
+
     def testDecodesNonUtf8Output(self):
         """
         Kart's --version banner contains a '»' (0xbb) encoded in the Windows
