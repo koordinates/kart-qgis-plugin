@@ -172,10 +172,11 @@ def installedVersion(useCache=True):
     else:
         try:
             version = executeKart(["--version"], os.path.dirname(__file__))
-            if not version.startswith("Kart v"):
+            match = re.match(r"Kart v(\d+)\.(\d+)\.(\d+)", version)
+            if not match:
                 raise Exception()
             else:
-                versionnum = "".join([c for c in version.split(" ")[1] if c.isdigit() or c == "."])
+                versionnum = ".".join(match.groups())
                 kartVersion = versionnum
                 kartPath = path
                 return versionnum
